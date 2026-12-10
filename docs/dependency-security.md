@@ -209,9 +209,9 @@ python scripts/release/run-managed-dependency-smoke.py build/windows-x64
 
 Keep both shared frameworks patched to the latest supported .NET 10 servicing release, at least
 the common policy floor, raised to 10.0.15 for Microsoft's 10 November 2026 security servicing
-release. The Microsoft SDK lanes select 10.0.404; the Ubuntu 24.04/26.04 source lanes use
+release. The Microsoft SDK lanes select 10.0.405. The Ubuntu 24.04/26.04 source lanes use
 Canonical's separately maintained SDK feature band (10.0.115 as of 11 November 2026).
-The reviewed PKCS and Microsoft.Extensions references are 10.0.15.
+The Bitcoin Gold build uses the December 2026 PKCS and Microsoft.Extensions packages, version 10.0.16.
 Both container Dockerfiles use reviewed version tags with immutable manifest-list
 SHA-256 digests from Microsoft's registry. The source SDK tag matches the CI SDK; the runtime
 tag may advance independently to any stable `10.0.x` at or above the host minimum. Advancing a

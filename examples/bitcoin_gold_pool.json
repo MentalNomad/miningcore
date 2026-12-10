@@ -1,0 +1,32 @@
+{
+    "logging": { "level": "info", "enableConsoleLog": true },
+    "persistence": {
+        "postgres": {
+            "host": "127.0.0.1", "port": 5432, "database": "miningcore",
+            "user": "miningcore", "password": "CHANGE_ME_POSTGRES_PASSWORD"
+        }
+    },
+    "paymentProcessing": { "enabled": false },
+    "api": { "enabled": false },
+    "pools": [{
+        "id": "btg",
+        "enabled": true,
+        "coin": "bitcoin-gold",
+        "address": "CHANGE_ME_BTG_POOL_ADDRESS",
+        "rewardRecipients": [],
+        "enableInternalStratum": true,
+        "blockRefreshInterval": 1000,
+        "jobRebroadcastTimeout": 60,
+        "clientConnectionTimeout": 600,
+        "ports": {
+            "3857": { "listenAddress": "127.0.0.1", "difficulty": 0.1 }
+        },
+        "daemons": [{
+            "host": "127.0.0.1",
+            "port": 8332,
+            "user": "CHANGE_ME_DAEMON_RPC_USER",
+            "password": "CHANGE_ME_DAEMON_RPC_PASSWORD"
+        }],
+        "paymentProcessing": { "enabled": false, "payoutScheme": "PPLNS" }
+    }]
+}

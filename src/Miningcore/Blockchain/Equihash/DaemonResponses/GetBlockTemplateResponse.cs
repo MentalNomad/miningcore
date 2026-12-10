@@ -16,6 +16,8 @@ public class EquihashCoinbaseTransaction
 
 public class EquihashBlockTemplate : Bitcoin.DaemonResponses.BlockTemplate
 {
+    public int? EquihashN { get; set; }
+    public int? EquihashK { get; set; }
     public string[] Capabilities { get; set; }
 
     [JsonProperty("coinbasetxn")]

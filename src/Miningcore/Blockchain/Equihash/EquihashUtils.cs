@@ -1,25 +1,23 @@
+using System.Numerics;
 using Miningcore.Configuration;
-using Miningcore.Extensions;
-using Org.BouncyCastle.Math;
 
 namespace Miningcore.Blockchain.Equihash;
 
 public static class EquihashUtils
 {
+    private static readonly BigInteger MaxTarget = (BigInteger.One << 256) - 1;
+
     public static string EncodeTarget(double difficulty, EquihashCoinTemplate.EquihashNetworkParams chainConfig)
     {
-        var diff = BigInteger.ValueOf((long) (difficulty * 255d));
-        var quotient = chainConfig.Diff1Value.Divide(diff).Multiply(BigInteger.ValueOf(255));
-        var bytes = quotient.ToByteArray().AsSpan();
-        Span<byte> padded = stackalloc byte[EquihashConstants.TargetPaddingLength];
+        if(!double.IsFinite(difficulty) || difficulty <= 0)
+            throw new ArgumentOutOfRangeException(nameof(difficulty));
 
-        var padLength = EquihashConstants.TargetPaddingLength - bytes.Length;
-
-        if(padLength > 0)
-            bytes.CopyTo(padded.Slice(padLength, bytes.Length));
-        else
-            bytes.Slice(bytes.Length - padded.Length, padded.Length).CopyTo(padded);
-
-        return padded.ToHexString();
+        // Divide by the exact binary difficulty, including fractional assignments on regtest.
+        var exponent = Math.ILogB(difficulty) - 52;
+        var significand = new BigInteger(Math.ScaleB(difficulty, -exponent));
+        var diffOne = new BigInteger(chainConfig.Diff1Value.ToByteArrayUnsigned(), isUnsigned: true, isBigEndian: true);
+        var target = exponent < 0 ? (diffOne << -exponent) / significand : diffOne / (significand << exponent);
+        var bytes = BigInteger.Min(target, MaxTarget).ToByteArray(isUnsigned: true, isBigEndian: true);
+        return Convert.ToHexStringLower(bytes).PadLeft(EquihashConstants.TargetPaddingLength * 2, '0');
     }
 }

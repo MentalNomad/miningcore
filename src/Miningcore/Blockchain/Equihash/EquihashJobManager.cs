@@ -13,6 +13,7 @@ using Miningcore.Crypto.Hashing.Equihash;
 using Miningcore.Extensions;
 using Miningcore.JsonRpc;
 using Miningcore.Messaging;
+using Miningcore.Mining;
 using Miningcore.Notifications.Messages;
 using Miningcore.Rpc;
 using Miningcore.Stratum;
@@ -41,14 +42,30 @@ public class EquihashJobManager : BitcoinJobManagerBase<EquihashJob>
 
     protected override void PostChainIdentifyConfigure()
     {
+        if(coin.Symbol == "BTG" && network != Network.Main && network != Network.TestNet && network != Network.RegTest)
+            throw new TrustedPoolStartupException("BTG mining supports mainnet, testnet and regtest.", poolConfig.Id);
+
         ChainConfig = coin.GetNetwork(network.ChainName);
         solver = EquihashSolverFactory.GetSolver(ctx, ChainConfig.Solver);
+
+        if(coin.Symbol == "BTG")
+        {
+            var regtest = network.ChainName == ChainName.Regtest;
+            var expectedSolver = regtest ? solver is EquihashSolver_96_5 : solver is EquihashSolver_144_5;
+            if(!expectedSolver || solver.Personalization != "BgoldPoW" ||
+                ChainConfig.SolutionSize != (regtest ? 68 : 100) || ChainConfig.SolutionPreambleSize != 1)
+                throw new TrustedPoolStartupException("BTG Equihash settings do not match the selected network. Check the bitcoin-gold coin definition.", poolConfig.Id);
+        }
 
         base.PostChainIdentifyConfigure();
     }
 
     private async Task<RpcResponse<EquihashBlockTemplate>> GetBlockTemplateAsync(CancellationToken ct)
     {
+        if(coin.Symbol == "BTG")
+            return await rpc.ExecuteAsync<EquihashBlockTemplate>(logger, BitcoinCommands.GetBlockTemplate,
+                ct, extraPoolConfig?.GBTArgs ?? (object) GetBlockTemplateParams());
+
         var subsidyResponse = await rpc.ExecuteAsync<ZCashBlockSubsidy>(logger, BitcoinCommands.GetBlockSubsidy, ct);
         
         var result = await rpc.ExecuteAsync<EquihashBlockTemplate>(logger,

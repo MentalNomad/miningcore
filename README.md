@@ -1,4 +1,11 @@
-# BTCPool.co.uk Miningcore
+# Miningcore for Bitcoin Gold
+
+This fork provides a Bitcoin Gold Stratum pool for post-upgrade Equihash mining.
+The BTG operator guide covers the release archive, wallet configuration, supported
+networks, and the two-node acceptance test. [Bitcoin Gold guide](docs/bitcoin-gold.md) ·
+[BTG releases](https://github.com/MentalNomad/miningcore/releases)
+
+## BTCPool.co.uk upstream
 
 [![.NET](https://github.com/NINJAK1DD/miningcore/actions/workflows/dotnet.yml/badge.svg?branch=dev)](https://github.com/NINJAK1DD/miningcore/actions/workflows/dotnet.yml)
 [![Release](https://img.shields.io/github/v/release/NINJAK1DD/miningcore?include_prereleases)](https://github.com/NINJAK1DD/miningcore/releases)

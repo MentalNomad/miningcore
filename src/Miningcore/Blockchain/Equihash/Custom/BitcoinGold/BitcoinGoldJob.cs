@@ -1,129 +1,46 @@
+using System.Buffers.Binary;
 using Miningcore.Blockchain.Equihash.DaemonResponses;
 using Miningcore.Configuration;
 using Miningcore.Contracts;
 using Miningcore.Crypto.Hashing.Equihash;
 using Miningcore.Extensions;
+using Miningcore.Stratum;
 using Miningcore.Time;
 using Miningcore.Util;
 using NBitcoin;
-using NBitcoin.DataEncoders;
-using Transaction = NBitcoin.Transaction;
 
 namespace Miningcore.Blockchain.Equihash.Custom.BitcoinGold;
 
 public class BitcoinGoldJob : EquihashJob
 {
-    protected override Transaction CreateOutputTransaction()
-    {
-        rewardToPool = new Money(BlockTemplate.CoinbaseValue, MoneyUnit.Satoshi);
-
-        var txNetwork = Network.GetNetwork(networkParams.CoinbaseTxNetwork);
-        var tx = Transaction.Create(txNetwork);
-
-        // set versions
-        tx.Version = txVersion;
-
-        // pool reward (t-addr)
-        tx.Outputs.Add(rewardToPool, poolAddressDestination);
-
-        tx.Inputs.Add(TxIn.CreateCoinbase((int) BlockTemplate.Height));
-
-        return tx;
-    }
+    private readonly byte[] heightAndReserved = new byte[32];
+    private string solutionPrefix;
 
     protected override void BuildCoinbase()
     {
-        var script = TxIn.CreateCoinbase((int) BlockTemplate.Height).ScriptSig;
+        rewardToPool = Money.Satoshis(BlockTemplate.CoinbaseValue);
+        var tx = Transaction.Create(Network.GetNetwork(networkParams.CoinbaseTxNetwork));
+        tx.Version = txVersion;
+        tx.Inputs.Add(TxIn.CreateCoinbase(checked((int) BlockTemplate.Height)));
+        tx.Outputs.Add(rewardToPool, poolAddressDestination);
 
-        // output transaction
-        txOut = CreateOutputTransaction();
-
-        using(var stream = new MemoryStream())
+        if(!string.IsNullOrEmpty(BlockTemplate.DefaultWitnessCommitment))
         {
-            var bs = new BitcoinStream(stream, true);
-
-            // version
-            bs.ReadWrite(ref txVersion);
-
-            // serialize (simulated) input transaction
-            bs.ReadWriteAsVarInt(ref txInputCount);
-            bs.ReadWrite(sha256Empty);
-            bs.ReadWrite(ref coinbaseIndex);
-            bs.ReadWrite(ref script);
-            bs.ReadWrite(ref coinbaseSequence);
-
-            // serialize output transaction
-            var txOutBytes = SerializeOutputTransaction(txOut);
-            bs.ReadWrite(txOutBytes);
-
-            // misc
-            bs.ReadWrite(ref txLockTime);
-
-            // done
-            coinbaseInitial = stream.ToArray();
-            coinbaseInitialHash = new byte[32];
-            sha256D.Digest(coinbaseInitial, coinbaseInitialHash);
+            tx.Inputs[0].WitScript = new WitScript(new[] { new byte[32] });
+            tx.Outputs.Add(Money.Zero, Script.FromHex(BlockTemplate.DefaultWitnessCommitment));
         }
-    }
 
-    protected override byte[] SerializeOutputTransaction(Transaction tx)
-    {
-        var withDefaultWitnessCommitment = !string.IsNullOrEmpty(BlockTemplate.DefaultWitnessCommitment);
-
-        var outputCount = (uint) tx.Outputs.Count;
-        if(withDefaultWitnessCommitment)
-            outputCount++;
-
-        using(var stream = new MemoryStream())
-        {
-            var bs = new BitcoinStream(stream, true);
-
-            // write output count
-            bs.ReadWriteAsVarInt(ref outputCount);
-
-            long amount;
-            byte[] raw;
-            uint rawLength;
-
-            // serialize witness (segwit)
-            if(withDefaultWitnessCommitment)
-            {
-                amount = 0;
-                raw = BlockTemplate.DefaultWitnessCommitment.HexToByteArray();
-                rawLength = (uint) raw.Length;
-
-                bs.ReadWrite(ref amount);
-                bs.ReadWriteAsVarInt(ref rawLength);
-                bs.ReadWrite(raw);
-            }
-
-            // serialize outputs
-            foreach(var output in tx.Outputs)
-            {
-                amount = output.Value.Satoshi;
-                var outScript = output.ScriptPubKey;
-                raw = outScript.ToBytes(true);
-                rawLength = (uint) raw.Length;
-
-                bs.ReadWrite(ref amount);
-                bs.ReadWriteAsVarInt(ref rawLength);
-                bs.ReadWrite(raw);
-            }
-
-            return stream.ToArray();
-        }
+        // The header commits to the txid. The submitted block carries the witness.
+        coinbaseInitialHash = tx.GetHash().ToBytes();
+        coinbaseInitial = tx.ToBytes();
     }
 
     protected override byte[] SerializeHeader(uint nTime, string nonce)
     {
-        // BTG requires the blockheight to be encoded in the first 4 bytes of the hashReserved field
-        var heightAndReserved = new byte[32];
-        BitConverter.TryWriteBytes(heightAndReserved, BlockTemplate.Height);
-
-        var blockHeader = new EquihashBlockHeader
+        var header = new EquihashBlockHeader
         {
             Version = (int) BlockTemplate.Version,
-            Bits = new Target(Encoders.Hex.DecodeData(BlockTemplate.Bits)),
+            Bits = new Target(BlockTemplate.Bits.HexToByteArray()),
             HashPrevBlock = uint256.Parse(BlockTemplate.PreviousBlockhash),
             HashMerkleRoot = new uint256(merkleRoot),
             HashReserved = heightAndReserved,
@@ -131,83 +48,75 @@ public class BitcoinGoldJob : EquihashJob
             Nonce = nonce
         };
 
-        return blockHeader.ToBytes();
+        return header.ToBytes();
     }
 
     protected override byte[] SerializeBlock(Span<byte> header, Span<byte> coinbase, Span<byte> solution)
     {
-        var transactionCount = (uint) BlockTemplate.Transactions.Length + 1; // +1 for prepended coinbase tx
-        var rawTransactionBuffer = BuildRawTransactionBuffer();
+        using var stream = new MemoryStream();
+        var writer = new BitcoinStream(stream, true);
+        stream.Write(header);
+        stream.Write(solution);
+        uint transactionCount = checked((uint) BlockTemplate.Transactions.Length + 1);
+        writer.ReadWriteAsVarInt(ref transactionCount);
+        stream.Write(coinbase);
+        stream.Write(BuildRawTransactionBuffer());
+        return stream.ToArray();
+    }
 
-        using(var stream = new MemoryStream())
-        {
-            var bs = new BitcoinStream(stream, true);
+    protected override (Share Share, string BlockHex) ProcessShareInternal(StratumConnection worker,
+        string nonce, uint nTime, string solution)
+    {
+        if(!solution.StartsWith(solutionPrefix, StringComparison.OrdinalIgnoreCase))
+            throw new StratumException(StratumError.Other, "incorrect Equihash solution length prefix");
 
-            bs.ReadWrite(header);
-            bs.ReadWrite(solution);
-            bs.ReadWriteAsVarInt(ref transactionCount);
-            bs.ReadWrite(coinbase);
-            bs.ReadWrite(rawTransactionBuffer);
-
-            return stream.ToArray();
-        }
+        return base.ProcessShareInternal(worker, nonce, nTime, solution);
     }
 
     public override void Init(EquihashBlockTemplate blockTemplate, string jobId,
         PoolConfig poolConfig, ClusterConfig clusterConfig, IMasterClock clock,
-        IDestination poolAddressDestination, Network network,
-        EquihashSolver solver)
+        IDestination poolAddressDestination, Network network, EquihashSolver solver)
     {
         Contract.RequiresNonNull(blockTemplate);
         Contract.RequiresNonNull(poolConfig);
         Contract.RequiresNonNull(clusterConfig);
         Contract.RequiresNonNull(clock);
         Contract.RequiresNonNull(poolAddressDestination);
+        Contract.RequiresNonNull(solver);
         Contract.Requires<ArgumentException>(!string.IsNullOrEmpty(jobId));
 
         this.clock = clock;
         this.poolAddressDestination = poolAddressDestination;
-        coin = poolConfig.Template.As<EquihashCoinTemplate>();
         this.network = network;
-        var equihashTemplate = poolConfig.Template.As<EquihashCoinTemplate>();
+        this.solver = solver;
+        coin = poolConfig.Template.As<EquihashCoinTemplate>();
         networkParams = coin.GetNetwork(network.ChainName);
         BlockTemplate = blockTemplate;
         JobId = jobId;
-        Difficulty = (double) new BigRational(networkParams.Diff1BValue, BlockTemplate.Target.HexToReverseByteArray().AsSpan().ToBigInteger());
 
-        this.solver = solver;
+        var expectedN = network.ChainName == ChainName.Regtest ? 96 : 144;
+        if(blockTemplate.EquihashN != expectedN || blockTemplate.EquihashK != 5)
+            throw new InvalidOperationException($"BTG block template must advertise Equihash {expectedN},5 for {network.Name}");
 
-        if(!string.IsNullOrEmpty(BlockTemplate.Target))
-            blockTargetValue = new uint256(BlockTemplate.Target);
-        else
-        {
-            var tmp = new Target(BlockTemplate.Bits.HexToByteArray());
-            blockTargetValue = tmp.ToUInt256();
-        }
-
-        previousBlockHashReversedHex = BlockTemplate.PreviousBlockhash
-            .HexToByteArray()
-            .ReverseInPlace()
-            .ToHexString();
+        solutionPrefix = networkParams.SolutionSize.ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
+        blockTargetValue = string.IsNullOrEmpty(BlockTemplate.Target)
+            ? new Target(BlockTemplate.Bits.HexToByteArray()).ToUInt256()
+            : new uint256(BlockTemplate.Target);
+        Difficulty = (double) new BigRational(networkParams.Diff1BValue, blockTargetValue.ToBytes().AsSpan().ToBigInteger());
 
         BuildCoinbase();
-
-        // build tx hashes
-        var txHashes = new List<uint256> { new(coinbaseInitialHash) };
-        txHashes.AddRange(BlockTemplate.Transactions.Select(tx => new uint256(tx.TxId.HexToReverseByteArray())));
-
-        // build merkle root
-        merkleRoot = MerkleNode.GetRoot(txHashes).Hash.ToBytes().ReverseInPlace();
-        merkleRootReversed = merkleRoot.ReverseInPlace();
-        merkleRootReversedHex = merkleRootReversed.ToHexString();
+        var txids = new List<uint256> { new(coinbaseInitialHash) };
+        txids.AddRange(BlockTemplate.Transactions.Select(tx => uint256.Parse(tx.TxId)));
+        merkleRoot = MerkleNode.GetRoot(txids).Hash.ToBytes();
+        BinaryPrimitives.WriteUInt32LittleEndian(heightAndReserved, BlockTemplate.Height);
 
         jobParams = new object[]
         {
             JobId,
             BlockTemplate.Version.ReverseByteOrder().ToStringHex8(),
-            previousBlockHashReversedHex,
-            merkleRootReversedHex,
-            BlockTemplate.Height.ReverseByteOrder().ToStringHex8() + sha256Empty.Take(28).ToHexString(), // height + hashReserved
+            BlockTemplate.PreviousBlockhash.HexToReverseByteArray().ToHexString(),
+            merkleRoot.ToHexString(),
+            heightAndReserved.ToHexString(),
             BlockTemplate.CurTime.ReverseByteOrder().ToStringHex8(),
             BlockTemplate.Bits.HexToReverseByteArray().ToHexString(),
             false

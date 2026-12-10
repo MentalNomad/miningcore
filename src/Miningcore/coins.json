@@ -4510,7 +4510,7 @@
         "canonicalName": "Bitcoin Gold",
         "symbol": "BTG",
         "family": "equihash",
-        "website": "https://bitcoingold.org/",
+        "website": "https://btgofficial.org/",
         "github": "https://github.com/BTCGPU/BTCGPU",
         "market": "https://coinmarketcap.com/currencies/bitcoin-gold",
         "twitter": "https://twitter.com/bitcoingold",
@@ -4549,12 +4549,12 @@
             },
             "regtest": {
                 "diff1": "0007ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-                "solutionSize": 100,
+                "solutionSize": 68,
                 "solutionPreambleSize": 1,
                 "solver": {
                     "hash": "equihash",
                     "args": [
-                        144,
+                        96,
                         5,
                         "BgoldPoW"
                     ]
@@ -4565,9 +4565,9 @@
         },
         "usesZCashAddressFormat": false,
         "useBitcoinPayoutHandler": true,
-        "explorerBlockLink": "https://explorer.bitcoingold.org/insight/block/$hash$",
-        "explorerTxLink": "https://explorer.bitcoingold.org/insight/tx/{0}",
-        "explorerAccountLink": "https://explorer.bitcoingold.org/insight/address/{0}"
+        "explorerBlockLink": "https://explorer.bitcoingold.services/block/$hash$",
+        "explorerTxLink": "https://explorer.bitcoingold.services/tx/{0}",
+        "explorerAccountLink": "https://explorer.bitcoingold.services/address/{0}"
     },
     "flux": {
         "name": "Flux",

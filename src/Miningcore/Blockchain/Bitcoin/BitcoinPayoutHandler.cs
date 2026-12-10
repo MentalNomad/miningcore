@@ -1357,7 +1357,7 @@ public class BitcoinPayoutHandler : PayoutHandlerBase,
             {
                 var subtractFeesFrom = amounts.Keys.ToArray();
 
-                if(!poolConfig.Template.As<BitcoinTemplate>().HasMasterNodes)
+                if(poolConfig.Template is not BitcoinTemplate { HasMasterNodes: true })
                 {
                     args = new object[]
                     {
