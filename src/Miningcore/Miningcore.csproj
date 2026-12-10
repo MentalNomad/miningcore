@@ -85,8 +85,8 @@
 
     <ItemGroup>
         <PackageReference Include="AspNetCoreRateLimit" Version="5.0.0" />
-        <PackageReference Include="Autofac" Version="9.3.4" />
-        <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="11.0.2" />
+        <PackageReference Include="Autofac" Version="9.3.5" />
+        <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="11.0.3" />
         <PackageReference Include="CircularBuffer" Version="1.4.0" />
         <PackageReference Include="blake3" Version="3.0.2" />
         <PackageReference Include="GitVersion.MsBuild" Version="7.0.1">
@@ -98,8 +98,8 @@
         <PackageReference Include="Newtonsoft.Json.Schema" Version="4.0.2" />
         <PackageReference Include="Npgsql" Version="11.0.0" />
         <PackageReference Include="NSwag.AspNetCore" Version="14.8.0" />
-        <PackageReference Include="NSwag.CodeGeneration.CSharp" Version="14.7.1" />
-        <PackageReference Include="NSwag.MSBuild" Version="14.7.1">
+        <PackageReference Include="NSwag.CodeGeneration.CSharp" Version="14.8.0" />
+        <PackageReference Include="NSwag.MSBuild" Version="14.8.0">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
@@ -110,7 +110,7 @@
         <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />
         <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
         <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
-        <PackageReference Include="MailKit" Version="5.0.0" />
+        <PackageReference Include="MailKit" Version="5.1.0" />
         <!-- Security floor: Pkcs >= 10.0.13 (CVE-2026-84008, CVE-2026-70162).
              Follow the servicing-baseline policy in docs/dependency-security.md;
              remove only when restore/audit shows every transitive path meets both
@@ -120,10 +120,10 @@
         <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
-        <PackageReference Include="NBitcoin" Version="10.0.20" />
-        <PackageReference Include="NBitcoin.Altcoins" Version="6.0.12" />
+        <PackageReference Include="NBitcoin" Version="10.0.24" />
+        <PackageReference Include="NBitcoin.Altcoins" Version="6.0.14" />
         <PackageReference Include="NBitcoin.Zcash" Version="3.0.0" />
-        <PackageReference Include="NBitcoin.Secp256k1" Version="4.0.4" />
+        <PackageReference Include="NBitcoin.Secp256k1" Version="4.0.5" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageReference Include="NLog" Version="6.2.2" />
         <PackageReference Include="NLog.Extensions.Logging" Version="6.3.0" />
@@ -138,10 +138,10 @@
         </PackageReference>
         <PackageReference Include="prometheus-net.AspNetCore" Version="8.2.1" />
         <PackageReference Include="prometheus-net" Version="8.2.1" />
-        <PackageReference Include="protobuf-net" Version="3.4.40" />
-        <PackageReference Include="System.Reactive" Version="6.0.0" />
+        <PackageReference Include="protobuf-net" Version="3.4.51" />
+        <PackageReference Include="System.Reactive" Version="6.1.0" />
         <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
-        <PackageReference Include="Google.Protobuf" Version="3.36.2" />
+        <PackageReference Include="Google.Protobuf" Version="3.37.0" />
         <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
         <PackageReference Include="Grpc.Tools" Version="2.86.0">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

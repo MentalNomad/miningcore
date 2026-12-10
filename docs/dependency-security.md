@@ -208,8 +208,8 @@ python scripts/release/run-managed-dependency-smoke.py build/windows-x64
 ### Deployment when distribution packages lag
 
 Keep both shared frameworks patched to the latest supported .NET 10 servicing release, at least
-the common policy floor, raised to 10.0.15 for Microsoft's 10 November 2026 security servicing
-release. The Microsoft SDK lanes select 10.0.405. The Ubuntu 24.04/26.04 source lanes use
+the shared policy minimum of 10.0.16. The BTG archive can resolve PKCS from ASP.NET Core,
+so both installed frameworks must meet that minimum. The Microsoft SDK lanes select 10.0.405. The Ubuntu 24.04/26.04 source lanes use
 Canonical's separately maintained SDK feature band (10.0.115 as of 11 November 2026).
 The Bitcoin Gold build uses the December 2026 PKCS and Microsoft.Extensions packages, version 10.0.16.
 Both container Dockerfiles use reviewed version tags with immutable manifest-list
@@ -231,7 +231,7 @@ with `unknown group` ([upstream rebase issue][dependabot-docker-rebase]), recrea
 apply it manually from current `dev`, keeping both runtime references aligned and all gates enabled.
 Review these PRs promptly: immutable bases do not absorb later servicing or OS-image changes on
 rebuild. For a manual update, inspect the intended version tag with
-`docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0.15-resolute` (substitute the
+`docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0.16-resolute` (substitute the
 reviewed version, or the SDK image), and record its top-level `Digest` after verifying the registry
 and release. Update the `tag@sha256:...` references together and rerun the container policy and
 actual-runtime checks. SDK image updates also require matching `CI_DOTNET_SDK` values in
@@ -274,7 +274,7 @@ export MININGCORE_PRIVATE_DOTNET_ROOT="$DOTNET_ROOT"
 ```
 
 The private SDK must be stable .NET 10 at or above `MiningcorePrivateSdkMinimum` in the shared
-policy (currently 10.0.404), selected in `PATH`, and separate from `/usr/lib/dotnet`. Its resolved
+policy (currently 10.0.405), selected in `PATH`, and separate from `/usr/lib/dotnet`. Its resolved
 host must not be owned by any dpkg package; a Microsoft APT installation under `/usr/share/dotnet`
 is not a private archive installation. Package-query errors fail closed. Both frameworks must also
 meet the runtime floor. Canonical's separately maintained SDK feature band remains supported by
