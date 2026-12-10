@@ -6,20 +6,38 @@
             "user": "miningcore", "password": "CHANGE_ME_POSTGRES_PASSWORD"
         }
     },
-    "paymentProcessing": { "enabled": false },
-    "api": { "enabled": false },
+    "paymentProcessing": { "enabled": false, "interval": 600 },
+    "shareRecoveryFile": "/var/lib/miningcore/recovered-shares.txt",
+    "banning": {
+        "manager": "Integrated", "banOnJunkReceive": true,
+        "banOnInvalidShares": true, "banOnLoginFailure": true
+    },
+    "api": {
+        "enabled": false, "listenAddress": "127.0.0.1",
+        "port": 4000, "adminPort": 4001, "metricsPort": 4002,
+        "adminIpWhitelist": ["127.0.0.1"], "metricsIpWhitelist": ["127.0.0.1"],
+        "rateLimiting": { "disabled": true }
+    },
     "pools": [{
         "id": "btg",
         "enabled": true,
         "coin": "bitcoin-gold",
         "address": "CHANGE_ME_BTG_POOL_ADDRESS",
-        "rewardRecipients": [],
+        "rewardRecipients": [{ "address": "CHANGE_ME_BTG_FEE_ADDRESS", "percentage": 0 }],
         "enableInternalStratum": true,
         "blockRefreshInterval": 1000,
         "jobRebroadcastTimeout": 60,
         "clientConnectionTimeout": 600,
+        "vardiffIdleSweepInterval": 30,
         "ports": {
-            "3857": { "listenAddress": "127.0.0.1", "difficulty": 0.1 }
+            "3857": {
+                "name": "BTG-LOW-DIFF", "listenAddress": "127.0.0.1", "difficulty": 0.1,
+                "varDiff": { "minDiff": 0.01, "targetTime": 15, "retargetTime": 90, "variancePercent": 30 }
+            },
+            "3858": {
+                "name": "BTG-HIGH-DIFF", "listenAddress": "127.0.0.1", "difficulty": 1,
+                "varDiff": { "minDiff": 0.1, "targetTime": 15, "retargetTime": 90, "variancePercent": 30 }
+            }
         },
         "daemons": [{
             "host": "127.0.0.1",
@@ -27,6 +45,7 @@
             "user": "CHANGE_ME_DAEMON_RPC_USER",
             "password": "CHANGE_ME_DAEMON_RPC_PASSWORD"
         }],
-        "paymentProcessing": { "enabled": false, "payoutScheme": "PPLNS" }
+        "banning": { "enabled": true, "checkThreshold": 50, "invalidPercent": 50, "time": 600 },
+        "paymentProcessing": { "enabled": false, "minimumPayment": 0.01, "payoutScheme": "PPLNS" }
     }]
 }
