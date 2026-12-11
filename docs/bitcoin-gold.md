@@ -6,8 +6,8 @@ The v0.3.1-btg.1 archive was exercised with a CPU miner on private regtest chain
 
 ## Run the pool
 
-1. Obtain the Ubuntu 26.04 x64 archive and `SHA256SUMS` from the personal fork's release. Run `sha256sum --check SHA256SUMS` in the download directory. Extract the archive and run `./Miningcore --version`. [BTG releases](https://github.com/MentalNomad/miningcore/releases)
-2. Install .NET and ASP.NET Core 10.0.16 or later in the .NET 10 series, plus the native dependencies listed in the archive's installation guide. The BTG release uses SDK 10.0.405 and targets x86-64-v2 CPUs with AES and PCLMUL. [Runtime support](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+1. Download the Ubuntu 26.04 x64 archive, `btg-verification.json` and `SHA256SUMS` from the [BTG prerelease](https://github.com/MentalNomad/miningcore/releases/tag/v0.3.1-btg.1). Run `sha256sum --check SHA256SUMS` in the download directory and extract the verified archive.
+2. Install .NET and ASP.NET Core 10.0.16 or later in the .NET 10 series, plus the native dependencies listed in the archive's installation guide. The BTG release uses SDK 10.0.405 and targets x86-64-v2 CPUs with AES and PCLMUL. Run `./Miningcore --version` from the extracted directory. [Runtime support](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 3. Initialize PostgreSQL using the packaged `migrations/createdb.sql` for a fresh database. Existing pools should follow the database upgrade instructions for their installed version. [Database guide](database.md)
 4. Copy `examples/bitcoin_gold_pool.json` to your own config. Enter your PostgreSQL and BTG RPC credentials and a receive address from the pool wallet. Mainnet RPC defaults to port 8332. The pool reads the exact reward script from Core's `validateaddress`. For multiple loaded wallets, set the daemon's `httpPath` to the wallet endpoint, such as `wallet/pool`.
 5. Start `./Miningcore -c /path/to/btg.json`. The example listens on loopback ports 3857 and 3858. Point an Equihash-BTG miner at `stratum+tcp://127.0.0.1:3857` with its BTG payout address as the username. Port 3858 starts at a higher difficulty for larger miners. An optional worker name follows a dot. Set the listener address to the intended mining interface for remote workers.
@@ -22,6 +22,8 @@ The acceptance script replays Bitcoin Gold mainnet block 536200 using the built 
 python3 scripts/regtest/test-bitcoin-gold.py \
     --pool /opt/miningcore/Miningcore --bgoldd /opt/btg/bin/bgoldd
 ```
+
+If you copy this checkout's test script outside the source tree, pass `--example /path/to/bitcoin_gold_pool.json` with a copy of the [example template](../examples/bitcoin_gold_pool.json).
 
 The optional `--postgres-database` argument exercises PPLNS accounting in a disposable local database initialized with the Miningcore schema and a resumed wallet payout control. Supply `PGPASSWORD` for its `miningcore` role. The test matures a pool reward, orphans a second candidate and checks the payment in an independent miner wallet. The release notes identify the node binaries and scenarios exercised for each archive.
 
