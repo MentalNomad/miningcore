@@ -1,6 +1,8 @@
 # Bitcoin Gold pool operation
 
-Use `"coin": "bitcoin-gold"` with a synchronized BTG Core node and a pool wallet on the same network. Mainnet and public testnet use Equihash 144,5 with the eight-byte personalization `BgoldPoW`. The miner submits a 32-byte nonce and a 100-byte solution preceded by CompactSize `64` in hexadecimal. Regtest uses 96,5 and a 68-byte solution after its upgrade at height 2001. This release supports post-upgrade mining on these three networks. Signet and historical mining rules are outside its supported profiles.
+Use `"coin": "bitcoin-gold"` with a synchronized BTG Core node and a pool wallet on the same network. Mainnet and public testnet use Equihash 144,5 with the eight-byte personalization `BgoldPoW`. The pool assigns the first bytes of the 32-byte nonce at subscription. The miner submits the remaining bytes and a 100-byte solution preceded by CompactSize `64` in hexadecimal. Regtest uses 96,5 and a 68-byte solution after its upgrade at height 2001. Signet and historical mining rules are outside the supported profiles.
+
+The v0.3.1-btg.1 archive was exercised with a CPU miner on private regtest chains. The 144,5 check replayed a historical proof. A live 144,5 GPU share and a block on a public network still need operator verification. [Recorded results](https://github.com/MentalNomad/miningcore/releases/download/v0.3.1-btg.1/btg-verification.json)
 
 ## Run the pool
 
@@ -30,6 +32,7 @@ The optional `--postgres-database` argument exercises PPLNS accounting in a disp
 | BitcoinGold-mining reference | `46c8d38d` | Historical BTG implementation on .NET Core 2.0 |
 | Original Miningcore | `v74`, archived head `a553f623` | Last original release and archived upstream |
 | blackmennewstyle | `4b628c1c` | BTG job and 144,5 verifier on .NET 6 |
-| NINJAK1DD | `3ffcddf6` | Maintained .NET 10 base used by this fork |
+| NINJAK1DD | `3ffcddf6` | Maintained .NET 10 base of v0.3.1-btg.1 |
+| NINJAK1DD | [`ad311081`](https://github.com/NINJAK1DD/miningcore/commit/ad31108124479f6b9f042a5932ef70f841436370) | December SDK checks, Linux runtime preflight and Ubuntu build updates in this checkout |
 
 The BTG fork adds witness-aware coinbase serialization, Core-supplied reward scripts, the post-upgrade regtest profile, canonical solution lengths, and support for low fractional Stratum difficulties. The block header uses transaction IDs for its Merkle root. The submitted block carries full transaction witnesses. [BTG reference](https://github.com/BitcoinGold-mining/miningcore/commit/46c8d38d240e5f1b5b22a5835cef927377d79eb8) · [Original release](https://github.com/oliverw/miningcore/releases/tag/v74) · [Linked fork](https://github.com/blackmennewstyle/miningcore/tree/4b628c1c) · [Maintained base](https://github.com/NINJAK1DD/miningcore/tree/3ffcddf6c49f535de723020315e59474cc47b4b2)

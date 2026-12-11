@@ -336,10 +336,14 @@ if __name__ == "__main__":
         parser.error("Run Python with assertions enabled to verify the build.")
     parser.add_argument("--bgoldd", required=True, type=Path)
     parser.add_argument("--pool", required=True, type=Path)
-    parser.add_argument("--example", type=Path, default=Path(__file__).resolve().parents[2] / "examples/bitcoin_gold_pool.json")
+    parser.add_argument("--example", type=Path, help="BTG pool configuration template (defaults to the repository example)")
     parser.add_argument("--address-type", choices=["legacy", "p2sh-segwit", "bech32", "bech32m"], default="p2sh-segwit")
     parser.add_argument("--postgres-database", help="Disposable local database with createdb.sql and an installed, resumed wallet payout control. Set PGPASSWORD for its miningcore role.")
     args = parser.parse_args()
+    if args.example is None:
+        args.example = Path(__file__).resolve().parent / "../../examples/bitcoin_gold_pool.json"
+    if not args.example.is_file():
+        parser.error("Cannot find the Bitcoin Gold pool template. Supply --example /path/to/bitcoin_gold_pool.json.")
     args.pool = args.pool.resolve(strict=True)
     args.bgoldd = args.bgoldd.resolve(strict=True)
     replay_mainnet(args.pool.parent)
