@@ -1,9 +1,34 @@
 # Miningcore for Bitcoin Gold
 
-This fork provides a Bitcoin Gold Stratum pool for post-upgrade Equihash mining.
-The BTG operator guide covers the release archive, wallet configuration, supported
-networks, and the two-node acceptance test. [Bitcoin Gold guide](docs/bitcoin-gold.md) ·
-[BTG releases](https://github.com/MentalNomad/miningcore/releases)
+The Bitcoin Gold prerelease is **v0.3.1-btg.1** at `0c62b89d` for Ubuntu 26.04 x64.
+This checkout also integrates the maintained Miningcore `dev` branch through
+`ad311081`. The BTCPool quick start below downloads a different distribution.
+[BTG prerelease and checksums](https://github.com/MentalNomad/miningcore/releases/tag/v0.3.1-btg.1) ·
+[BTG operator guide](docs/bitcoin-gold.md)
+
+The prerelease verified a historical Equihash 144,5 proof and accepted CPU-mined
+96,5 shares and blocks on private regtest chains. The wallet trials used test coins.
+Live GPU mining, public-network operation and sustained load remain unverified.
+[Prerelease test results](https://github.com/MentalNomad/miningcore/releases/download/v0.3.1-btg.1/btg-verification.json)
+
+### Build and test Bitcoin Gold on Ubuntu 26.04 x64
+
+Run from the checkout root. The build helper installs dependencies with `sudo`.
+Use .NET and ASP.NET Core 10.0.16 or later in the .NET 10 series. Supply the
+absolute path to a wallet-enabled BTG daemon for the last command. The test
+starts two disposable regtest nodes and a loopback Stratum pool.
+
+```sh
+bash build-ubuntu-26.04.sh "$PWD/build"
+./build/scripts/release/check-runtime.sh "$PWD/build" "$(command -v dotnet)"
+./build/Miningcore --version
+python3 scripts/regtest/test-bitcoin-gold.py --pool "$PWD/build/Miningcore" --bgoldd /opt/btg/bin/bgoldd
+```
+
+The runtime check above ships with the updated source build. For the published
+BTG archive, follow the [tagged guide](https://github.com/MentalNomad/miningcore/blob/v0.3.1-btg.1/docs/bitcoin-gold.md).
+The [BTG example](examples/bitcoin_gold_pool.json) uses loopback ports 3857
+and 3858 with automatic payouts disabled.
 
 ## BTCPool.co.uk upstream
 
@@ -450,7 +475,7 @@ sudo systemctl status miningcore --no-pager -l
 
 The unit runs as the unprivileged `miningcore` account, creates persistent state/log directories,
 allows Miningcore's bounded clean shutdown to finish, and prevents an unsafe automatic restart
-after dual persistence failure (exit status 74) or an operator-repair condition such as retained payout ownership or unresolved timestamp configuration (exit status 78).
+after dual persistence failure (74), an operator-repair condition such as retained payout ownership or unresolved timestamp configuration (78), or a missing required framework reported by the Linux .NET host (150).
 If interrupted shutdown leaves payout protection in place, use the
 [guided recovery assistant](docs/database.md#guided-payout-ownership-recovery).
 Existing installations must update their installed unit and run `daemon-reload`; replacing

@@ -21,6 +21,7 @@ wallet balances or recovery files.
 | Order a local PostgreSQL service safely with Miningcore under systemd | [systemd PostgreSQL ordering](systemd-postgresql-ordering.md) |
 | Choose a ready-to-edit pool or relay topology | [Example configurations](../examples/README.md) |
 | Configure pools, logging and recovery storage | [Configuration](configuration.md) |
+| Configure Bitcoin Gold and verify a build on private regtest | [Bitcoin Gold pool operation](bitcoin-gold.md) |
 | Enable Pearl, connect miners and troubleshoot | [Pearl pool operator guide](pearl-pool-guide.md) |
 | Understand Pearl proofs, protocol and validation | [Pearl technical reference](pearl-development.md) |
 | Configure administrative email and Pushover alerts | [Notification activation](notifications.md) |
